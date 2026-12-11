@@ -1,0 +1,93 @@
+name: Build Dolphy ZH APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: '同时发布到 Release'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "build-tools;35.0.0"
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Build Release APK
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Prepare APK
+        id: apk
+        run: |
+          set -e
+          SRC="app/build/outputs/apk/release/app-release.apk"
+          test -f "$SRC"
+          VER=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -1)
+          OUT="Dolphy-${VER}-中文版.apk"
+          cp "$SRC" "$OUT"
+          echo "file=$OUT" >> "$GITHUB_OUTPUT"
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          ls -lh "$OUT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dolphy-ZH-APK
+          path: ${{ steps.apk.outputs.file }}
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.apk.outputs.ver }}-zh-${{ github.run_number }}
+          name: Dolphy ${{ steps.apk.outputs.ver }} 中文版 (Build ${{ github.run_number }})
+          body: |
+            ## Dolphy ${{ steps.apk.outputs.ver }} 简体中文版
+
+            自动构建的汉化版 APK，默认界面为简体中文，可在「设置 → 语言」切换 简体中文 / 俄语 / English。
+
+            - 完整汉化 1309 条字符串，覆盖所有界面
+            - 使用 debug 签名，可直接安装（若提示未知来源请手动允许）
+            - 部分功能需 Root 或 Shizuku；红外发射需硬件支持
+
+            > 请仅在自己拥有或已获授权的设备/环境中测试，遵守当地法规。
+          files: ${{ steps.apk.outputs.file }}
+          generate_release_notes: false
