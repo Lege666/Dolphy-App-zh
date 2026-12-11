@@ -34,6 +34,19 @@ android {
 
     }
 
+    signingConfigs {
+        // CI 固定签名证书（仓库内 ci/dolphy-ci.jks），保证多次构建的 APK 可以覆盖升级
+        create("ci") {
+            val ks = rootProject.file("ci/dolphy-ci.jks")
+            if (ks.exists()) {
+                storeFile = ks
+                storePassword = "dolphyzh"
+                keyAlias = "dolphy"
+                keyPassword = "dolphyzh"
+            }
+        }
+    }
+
 
     buildTypes {
         debug {
@@ -48,7 +61,8 @@ android {
             isMinifyEnabled = false
             isShrinkResources = false
             isProfileable = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (rootProject.file("ci/dolphy-ci.jks").exists())
+                signingConfigs.getByName("ci") else signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

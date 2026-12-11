@@ -1,4 +1,10 @@
-# 启用 GitHub Actions 自动打包（一次性，30 秒）
+# GitHub Actions 自动打包
+
+> **状态：已启用 ✅**（2025-12-11）。`main` 上已有 `.github/workflows/build.yml`，首次运行 Build #2 已成功，产物见 [Releases](../../releases)。
+>
+> 以后怎么用：改完代码 push 到 `main` 即自动出包；也可以到 [Actions → Build Dolphy ZH APK](../../actions/workflows/build.yml) 点 **Run workflow** 手动构建。
+
+## （历史记录）当初启用时的操作步骤
 
 > 为什么需要手动一步？GitHub 有一项硬性安全策略：**任何没有 `workflow` 权限的令牌（包括 OAuth、SSH Deploy Key）都无法创建或修改 `.github/workflows/` 下的文件**，这是为防止恶意应用篡改 CI 窃取密钥。因此自动打包的 workflow 文件需要你在网页上创建一次。
 

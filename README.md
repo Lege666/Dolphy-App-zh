@@ -6,9 +6,9 @@
 
 - **默认中文**：首次安装即为简体中文界面；在「设置 → 语言」可在 简体中文 / 俄语 / English 间切换。
 - **已打包的成品**：见 [Releases](../../releases) 页，`Dolphy-2.7-zh-CN.apk` 可直接下载安装。
-- **启用自动打包（可选）**：按 [docs/ENABLE-CI.md](docs/ENABLE-CI.md) 一次性启用 GitHub Actions，之后每次 push 自动编译并发布 APK。
+- **自动打包**：向 `main` 推送代码，或在 [Actions](../../actions/workflows/build.yml) 点 **Run workflow** 手动触发，GitHub Actions 会自动编译，并把 APK 上传为 Artifact + 发布到 Releases（tag 形如 `v2.7-zh-<构建号>`，历史版本都保留）。
 - **本地编译**：见下方 Build 章节。Linux/macOS 用 `./gradlew assembleRelease`，Windows 用 `.\gradlew.bat assembleRelease`。产物在 `app/build/outputs/apk/release/app-release.apk`。
-- **签名**：沿用原项目 debug 签名，可直接安装；部分手机需允许「安装未知来源应用」。
+- **签名**：CI 使用仓库内固定证书 `ci/dolphy-ci.jks`（口令 `dolphyzh`，别名 `dolphy`），因此每次自动构建的 APK 签名一致，可以直接覆盖升级；本地编译若该文件存在也走同一证书。这是公开的自签名，仅用于自用分发，不具备任何安全性保证，请勿用于上架。
 
 > 本项目仅供安全研究与个人学习，内含的 BLE/Bond Spam、红外干扰等功能请仅在自己拥有或已授权的设备上使用，遵守当地法律法规。
 
